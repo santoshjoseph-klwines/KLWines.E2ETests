@@ -18,7 +18,7 @@ test.describe('Checkout Flow @checkout', () => {
     const testProduct = getRandomTestProduct();
 
     // Add product to cart
-    await page.goto(`/Products/${testProduct.sku}`);
+    await page.goto(`/products/details/${testProduct.sku}`);
     await productPage.expectLoaded();
     await productPage.addItem();
 
@@ -53,7 +53,7 @@ test.describe('Checkout Flow @checkout', () => {
     await loginAsTestUser(page);
 
     // Add product to cart
-    await page.goto(`/Products/${testProduct.sku}`);
+    await page.goto(`/products/details/${testProduct.sku}`);
     await productPage.expectLoaded();
     await productPage.addItem();
 
@@ -87,7 +87,7 @@ test.describe('Checkout Flow @checkout', () => {
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await page.goto(`/Products/${testProduct.sku}`);
+    await page.goto(`/products/details/${testProduct.sku}`);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();
@@ -106,7 +106,7 @@ test.describe('Checkout Flow @checkout', () => {
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await page.goto(`/Products/${testProduct.sku}`);
+    await page.goto(`/products/details/${testProduct.sku}`);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();
@@ -129,7 +129,7 @@ test.describe('Checkout Flow @checkout', () => {
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await page.goto(`/Products/${testProduct.sku}`);
+    await page.goto(`/products/details/${testProduct.sku}`);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();

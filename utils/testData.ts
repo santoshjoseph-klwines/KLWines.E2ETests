@@ -39,13 +39,14 @@ export function getTestUser(): TestUser {
  * Uses timestamp, random number, counter, and worker ID for maximum uniqueness
  */
 export function generateTestEmail(prefix = 'test'): string {
-  const timestamp = Date.now();
-  const random = Math.floor(Math.random() * 1000000); // Increased range
+  const timestamp = Date.now().toString(36);
+  const random = Math.floor(Math.random() * 1000000).toString(36);
   const counter = ++emailCounter;
-  // Use process ID or worker ID if available (for parallel execution)
-  const workerId = process.env.TEST_PARALLEL_INDEX || process.pid || Math.floor(Math.random() * 1000);
-  
-  return `${prefix}-${timestamp}-${workerId}-${counter}-${random}@test.klwines.com`;
+  const workerId = String(process.env.TEST_PARALLEL_INDEX || process.pid || Math.floor(Math.random() * 1000));
+  const safePrefix = prefix.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'test';
+  const localPart = `${safePrefix}-${timestamp}${workerId}${counter.toString(36)}${random}`.slice(0, 33);
+
+  return `${localPart}@test.klwines.com`;
 }
 
 /**

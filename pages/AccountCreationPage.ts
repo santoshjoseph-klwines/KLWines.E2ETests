@@ -24,33 +24,62 @@ export class AccountCreationPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.emailInput = page.getByLabel(/email/i).or(page.locator('input[type="email"]'));
-    this.passwordInput = page.getByLabel(/password/i).or(page.locator('input[type="password"]'));
-    this.confirmPasswordInput = page.getByLabel(/confirm password|re-enter password/i).or(page.locator('input[name*="confirm"][type="password"]'));
-    this.firstNameInput = page.getByLabel(/first name/i);
-    this.lastNameInput = page.getByLabel(/last name/i);
-    this.phoneInput = page.getByLabel(/phone/i);
+    this.emailInput = page.locator('input#Email, input[name="Email"], input[type="email"]').first();
+    this.passwordInput = page.locator('input#Password, input[name="Password"], input[type="password"]:not([name*="Confirm"])').first();
+    this.confirmPasswordInput = page.locator('input#ConfirmPassword, input[name="ConfirmPassword"], input[name*="confirm"][type="password"]').first();
+    this.firstNameInput = page.locator('input#FirstName, input[name="FirstName"]').first();
+    this.lastNameInput = page.locator('input#LastName, input[name="LastName"]').first();
+    this.phoneInput = page.locator('input#Phone, input[name="Phone"], input[type="tel"]').first();
     this.acceptTermsCheckbox = page.getByLabel(/accept|agree|terms/i);
-    this.createAccountButton = page.getByRole('button', { name: /create account|sign up|register/i });
-    this.errorMessages = page.locator('[role="alert"]').or(page.locator('.error')).or(page.locator('.error-message'));
+    this.createAccountButton = page.getByRole('button', { name: /continue|create account|sign up|register/i });
+    this.errorMessages = page
+      .locator('div.validation-summary-errors li, ul.validation-summary-errors li')
+      .or(page.locator('[data-valmsg-summary="true"] li'))
+      .or(page.locator('.field-validation-error'))
+      .or(page.locator('[role="alert"]'))
+      .or(page.locator('.error'))
+      .or(page.locator('.error-message'));
   }
 
   async goto() {
-    // Try common registration paths
-    const paths = ['/register', '/signup', '/create-account', '/account/create'];
-    for (const path of paths) {
-      try {
-        await this.page.goto(path);
-        await this.page.waitForLoadState('domcontentloaded');
-        if (await this.emailInput.isVisible({ timeout: 1000 })) {
-          return;
+    await this.page.goto('/');
+    await this.page.waitForLoadState('domcontentloaded');
+
+    const loginLink = this.page.getByRole('link', { name: /login/i }).first();
+    await expect(loginLink).toBeVisible({ timeout: 15000 });
+    await loginLink.click();
+    await this.page.waitForLoadState('domcontentloaded');
+
+    const createAccountEntry = this.page.getByRole('button', { name: /create account|sign up|register/i }).first();
+    await expect(createAccountEntry).toBeVisible({ timeout: 10000 });
+    await createAccountEntry.click();
+    await this.page.waitForLoadState('domcontentloaded');
+
+    // K&L may show a mandatory state verification gate before registration.
+    const isStateVerificationPage = /\/Shopper\/?$/.test(this.page.url())
+      || await this.page.getByRole('heading', { name: /state verification/i }).first().isVisible({ timeout: 3000 }).catch(() => false);
+    if (isStateVerificationPage) {
+      const continueCandidates = [
+        this.page.getByRole('link', { name: /continue/i }).first(),
+        this.page.getByRole('button', { name: /continue/i }).first(),
+        this.page.locator('a[href*="/Shopper/ShopperNew"], button:has-text("Continue"), button:has(img[alt="Continue"])').first(),
+      ];
+
+      for (const candidate of continueCandidates) {
+        if (await candidate.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await candidate.click();
+          await this.page.waitForLoadState('domcontentloaded');
+          break;
         }
-      } catch {
-        continue;
+      }
+
+      if (/\/Shopper\/?$/.test(this.page.url())) {
+        await this.page.goto('/Shopper/ShopperNew');
+        await this.page.waitForLoadState('domcontentloaded');
       }
     }
-    // Fallback to register if none work
-    await this.page.goto('/register');
+
+    await expect(this.emailInput).toBeVisible({ timeout: 15000 });
   }
 
   async createAccount(data: AccountCreationData) {
@@ -91,7 +120,8 @@ export class AccountCreationPage {
   }
 
   async expectValidationErrors() {
-    await expect(this.errorMessages.first()).toBeVisible();
+    const meaningfulError = this.errorMessages.filter({ hasText: /\S+/ }).first();
+    await expect(meaningfulError).toBeVisible({ timeout: 10000 });
   }
 
   async expectFieldError(fieldName: string) {

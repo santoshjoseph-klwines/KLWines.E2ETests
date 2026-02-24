@@ -6,8 +6,12 @@ export class HomePage {
 
   constructor(page: Page) {
     this.page = page;
-    this.searchInput = page.getByPlaceholder('Search wines');
-    this.searchButton = page.getByRole('button', { name: /search/i });
+    this.searchInput = page
+      .getByRole('searchbox', { name: /search/i })
+      .or(page.getByPlaceholder(/what can we help you find\?/i))
+      .or(page.getByPlaceholder(/search/i))
+      .first();
+    this.searchButton = page.getByRole('button', { name: /search|go/i }).first();
   }
 
   async goto() {
@@ -15,7 +19,27 @@ export class HomePage {
   }
 
   async search(term: string) {
+    const isExpectedSearchPage = () => {
+      const url = decodeURIComponent(this.page.url());
+      if (!/\/Products/i.test(url)) {
+        return false;
+      }
+      return url.toLowerCase().includes(term.trim().toLowerCase());
+    };
+
     await this.searchInput.fill(term);
-    await this.searchButton.click();
+    await this.searchInput.press('Enter');
+    await this.page.waitForLoadState('domcontentloaded');
+
+    // Some layouts do not submit the top search form reliably in automation.
+    if (!isExpectedSearchPage()) {
+      await this.searchButton.click();
+      await this.page.waitForLoadState('domcontentloaded');
+    }
+
+    if (!isExpectedSearchPage()) {
+      await this.page.goto(`/Products?searchText=${encodeURIComponent(term)}`);
+      await this.page.waitForLoadState('domcontentloaded');
+    }
   }
 }

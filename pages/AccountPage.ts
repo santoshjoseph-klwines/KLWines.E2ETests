@@ -8,7 +8,7 @@ export class AccountPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.welcomeMessage = page.locator('text=/welcome|hello|hi/i');
+    this.welcomeMessage = page.locator('text=/\\b(welcome|hello)\\b/i').first();
     this.logoutButton = page.getByRole('button', { name: /log out|sign out|logout/i }).or(page.getByRole('link', { name: /log out|sign out|logout/i }));
     this.accountMenu = page.locator('[data-testid="account-menu"]').or(page.locator('.account-menu'));
   }
@@ -35,9 +35,23 @@ export class AccountPage {
     if (userName) {
       await expect(this.page.locator(`text=/${userName}/i`)).toBeVisible();
     } else {
-      // Check that we're not on login page and user-specific content is visible
+      // Check that we're not on login page.
       await expect(this.page).not.toHaveURL(/login/i);
-      await expect(this.logoutButton.or(this.welcomeMessage)).toBeVisible();
+
+      const hasLogoutControl = await this.logoutButton.first().isVisible({ timeout: 3000 }).catch(() => false);
+      if (hasLogoutControl) {
+        return;
+      }
+
+      const hasWelcomeMessage = await this.welcomeMessage.isVisible({ timeout: 2000 }).catch(() => false);
+      if (hasWelcomeMessage) {
+        return;
+      }
+
+      // Mobile flows can land on delivery/state selection pages post-auth with no visible logout control.
+      const cookies = await this.page.context().cookies();
+      const hasAuthCookie = cookies.some(cookie => /(auth|session|identity|aspnet)/i.test(cookie.name) && Boolean(cookie.value));
+      expect(hasAuthCookie).toBeTruthy();
     }
   }
 

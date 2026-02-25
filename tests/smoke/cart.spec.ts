@@ -2,9 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { ProductPage } from '../../pages/ProductPage';
 import { CartPage } from '../../pages/CartPage';
 import { getRandomTestProduct } from '../../utils/testData';
+import { getProductDetailsUrl } from '../../utils/urls';
 
-async function navigateToPurchasableProduct(page: Page, pdp: ProductPage, sku: string) {
-  await page.goto(`/products/details/${sku}`);
+async function navigateToPurchasableProduct(page: Page, pdp: ProductPage, sku: string, projectName: string) {
+  await page.goto(getProductDetailsUrl(sku, projectName));
   await pdp.expectLoaded();
 
   const hasAddToCart = await page.getByRole('button', { name: /add to cart/i }).first().isVisible({ timeout: 4000 }).catch(() => false);
@@ -16,13 +17,13 @@ async function navigateToPurchasableProduct(page: Page, pdp: ProductPage, sku: s
 }
 
 test.describe('Cart Functionality @smoke', () => {
-  test('should add to cart and start checkout', async ({ page }) => {
+  test('should add to cart and start checkout', async ({ page }, testInfo) => {
     const testProduct = getRandomTestProduct();
 
     const pdp = new ProductPage(page);
     const cart = new CartPage(page);
 
-    await navigateToPurchasableProduct(page, pdp, testProduct.sku);
+    await navigateToPurchasableProduct(page, pdp, testProduct.sku, testInfo.project.name);
     await expect(pdp.name).toBeVisible();
     await expect(pdp.price).toBeVisible();
 
@@ -40,13 +41,13 @@ test.describe('Cart Functionality @smoke', () => {
     await page.waitForURL(/Checkout/i);
   });
 
-  test('should display cart items correctly', async ({ page }) => {
+  test('should display cart items correctly', async ({ page }, testInfo) => {
     const testProduct = getRandomTestProduct();
 
     const pdp = new ProductPage(page);
     const cart = new CartPage(page);
 
-    await navigateToPurchasableProduct(page, pdp, testProduct.sku);
+    await navigateToPurchasableProduct(page, pdp, testProduct.sku, testInfo.project.name);
     await pdp.addItem();
     await page.waitForLoadState('networkidle');
 

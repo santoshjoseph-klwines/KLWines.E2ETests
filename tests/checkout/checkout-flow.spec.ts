@@ -4,12 +4,13 @@ import { CartPage } from '../../pages/CartPage';
 import { ProductPage } from '../../pages/ProductPage';
 import { loginAsTestUser, ensureLoggedOut } from '../../utils/auth';
 import { TEST_SHIPPING_ADDRESSES, TEST_PAYMENT_INFO, getRandomTestProduct } from '../../utils/testData';
+import { getProductDetailsUrl } from '../../utils/urls';
 
 const skipCredentialDependentTests = true;
 const credentialsSkipReason = 'Temporarily skipped: requires known-valid account credentials';
 
-async function navigateToPurchasableProduct(page: Page, productPage: ProductPage, sku: string) {
-  await page.goto(`/products/details/${sku}`);
+async function navigateToPurchasableProduct(page: Page, productPage: ProductPage, sku: string, projectName: string) {
+  await page.goto(getProductDetailsUrl(sku, projectName));
   await productPage.expectLoaded();
 
   const hasAddToCart = await page.getByRole('button', { name: /add to cart/i }).first().isVisible({ timeout: 4000 }).catch(() => false);
@@ -26,14 +27,14 @@ test.describe('Checkout Flow @checkout', () => {
     await ensureLoggedOut(page);
   });
 
-  test('should complete guest checkout flow', async ({ page }) => {
+  test('should complete guest checkout flow', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const cartPage = new CartPage(page);
     const checkoutPage = new CheckoutPage(page);
     const testProduct = getRandomTestProduct();
 
     // Add product to cart
-    await navigateToPurchasableProduct(page, productPage, testProduct.sku);
+    await navigateToPurchasableProduct(page, productPage, testProduct.sku, testInfo.project.name);
     await productPage.addItem();
 
     // Go to cart
@@ -57,7 +58,7 @@ test.describe('Checkout Flow @checkout', () => {
     await checkoutPage.expectOrderConfirmation();
   });
 
-  test('should complete checkout as logged-in user', async ({ page }) => {
+  test('should complete checkout as logged-in user', async ({ page }, testInfo) => {
     test.skip(skipCredentialDependentTests, credentialsSkipReason);
 
     const productPage = new ProductPage(page);
@@ -69,7 +70,7 @@ test.describe('Checkout Flow @checkout', () => {
     await loginAsTestUser(page);
 
     // Add product to cart
-    await navigateToPurchasableProduct(page, productPage, testProduct.sku);
+    await navigateToPurchasableProduct(page, productPage, testProduct.sku, testInfo.project.name);
     await productPage.addItem();
 
     // Go to cart and checkout
@@ -95,14 +96,14 @@ test.describe('Checkout Flow @checkout', () => {
     expect(orderNumber).toBeTruthy();
   });
 
-  test('should validate shipping information', async ({ page }) => {
+  test('should validate shipping information', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const cartPage = new CartPage(page);
     const checkoutPage = new CheckoutPage(page);
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await navigateToPurchasableProduct(page, productPage, testProduct.sku);
+    await navigateToPurchasableProduct(page, productPage, testProduct.sku, testInfo.project.name);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();
@@ -114,14 +115,14 @@ test.describe('Checkout Flow @checkout', () => {
     await expect(checkoutPage.shippingSection).toBeVisible();
   });
 
-  test('should validate payment information', async ({ page }) => {
+  test('should validate payment information', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const cartPage = new CartPage(page);
     const checkoutPage = new CheckoutPage(page);
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await navigateToPurchasableProduct(page, productPage, testProduct.sku);
+    await navigateToPurchasableProduct(page, productPage, testProduct.sku, testInfo.project.name);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();
@@ -137,14 +138,14 @@ test.describe('Checkout Flow @checkout', () => {
     await expect(checkoutPage.paymentSection).toBeVisible();
   });
 
-  test('should show order summary in review step', async ({ page }) => {
+  test('should show order summary in review step', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const cartPage = new CartPage(page);
     const checkoutPage = new CheckoutPage(page);
     const testProduct = getRandomTestProduct();
 
     // Add product and go to checkout
-    await navigateToPurchasableProduct(page, productPage, testProduct.sku);
+    await navigateToPurchasableProduct(page, productPage, testProduct.sku, testInfo.project.name);
     await productPage.addItem();
     await cartPage.goto();
     await cartPage.startCheckout();

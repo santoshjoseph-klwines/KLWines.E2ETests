@@ -1,4 +1,5 @@
 import { Page, Locator } from '@playwright/test';
+import { getProductSearchUrl } from '../utils/urls';
 export class HomePage {
   readonly page: Page;
   readonly searchInput: Locator;
@@ -38,7 +39,7 @@ export class HomePage {
     }
 
     if (!isExpectedSearchPage()) {
-      await this.page.goto(`/Products?searchText=${encodeURIComponent(term)}`);
+      await this.page.goto(getProductSearchUrl(term, this.page.url()));
       await this.page.waitForLoadState('domcontentloaded');
     }
   }

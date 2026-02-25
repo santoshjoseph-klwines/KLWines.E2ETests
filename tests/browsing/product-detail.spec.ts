@@ -3,13 +3,14 @@ import { ProductPage } from '../../pages/ProductPage';
 import { HomePage } from '../../pages/HomePage';
 import { SearchPage } from '../../pages/SearchPage';
 import { getRandomTestProduct } from '../../utils/testData';
+import { getProductDetailsUrl } from '../../utils/urls';
 
 test.describe('Product Detail Pages @browsing', () => {
-  test('should load product page correctly', async ({ page }) => {
+  test('should load product page correctly', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const testProduct = getRandomTestProduct();
 
-    await page.goto(`/products/details/${testProduct.sku}`);
+    await page.goto(getProductDetailsUrl(testProduct.sku, testInfo.project.name));
 
     // Check if we got a 404 page
     const is404 = await page.locator('text=/page not found|404/i').isVisible({ timeout: 2000 }).catch(() => false);
@@ -20,11 +21,11 @@ test.describe('Product Detail Pages @browsing', () => {
     await productPage.expectLoaded();
   });
 
-  test('should display product information', async ({ page }) => {
+  test('should display product information', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const testProduct = getRandomTestProduct();
 
-    await page.goto(`/products/details/${testProduct.sku}`);
+    await page.goto(getProductDetailsUrl(testProduct.sku, testInfo.project.name));
     await productPage.expectLoaded();
 
     // Verify product name and price are visible
@@ -32,11 +33,11 @@ test.describe('Product Detail Pages @browsing', () => {
     await expect(productPage.price).toBeVisible();
   });
 
-  test('should add product to cart from product page', async ({ page }) => {
+  test('should add product to cart from product page', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const testProduct = getRandomTestProduct();
 
-    await page.goto(`/products/details/${testProduct.sku}`);
+    await page.goto(getProductDetailsUrl(testProduct.sku, testInfo.project.name));
     await productPage.expectLoaded();
 
     const hasAddToCart = await page.getByRole('button', { name: /add to cart/i }).first().isVisible({ timeout: 4000 }).catch(() => false);
@@ -67,11 +68,11 @@ test.describe('Product Detail Pages @browsing', () => {
     await expect(page).toHaveURL(/product|sku/i);
   });
 
-  test('should display product images', async ({ page }) => {
+  test('should display product images', async ({ page }, testInfo) => {
     const productPage = new ProductPage(page);
     const testProduct = getRandomTestProduct();
 
-    await page.goto(`/products/details/${testProduct.sku}`);
+    await page.goto(getProductDetailsUrl(testProduct.sku, testInfo.project.name));
     await productPage.expectLoaded();
 
     // Check for visible product imagery in main content (exclude header/footer brand images).
